@@ -1,0 +1,12 @@
+{
+  "name": "pomodoro",
+  "version": "1.0.0",
+  "description": "桌面番茄钟",
+  "scripts": {
+    "start": "open Pomodoro.app"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

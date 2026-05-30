@@ -1,0 +1,32 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "jq -r '\"📁 \\(.cwd // .pwd // \"~\") | 🤖 \\(.model // \"DeepSeek-V4-pro\") | 📊 \\(.context_window_remaining_pct // 100)%\"' 2>/dev/null || echo \"📁 $(basename $PWD) | 🤖 DeepSeek-V4-pro | 📊 100%\""
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.command // empty' | grep -qE '^git commit' || exit 0; STAGED=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null | grep -E '\\.(js|ts|jsx|tsx|json|css|md|yaml|yml)$'); if [ -n \"$STAGED\" ]; then echo \"$STAGED\" | xargs npx prettier --check 2>/dev/null || { echo '{\"systemMessage\":\"代码格式检查失败！请运行 npx prettier --write . 修复格式问题后再提交。\",\"continue\":false,\"stopReason\":\"Prettier 格式检查未通过\",\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"代码格式不符合 Prettier 规范\"}}'; exit 0; }; fi; echo '{\"continue\":true}'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath // empty' | while read -r f; do case \"$f\" in *.js|*.ts|*.jsx|*.tsx|*.json|*.css|*.md|*.yaml|*.yml) npx prettier --write \"$f\" 2>/dev/null ;; esac; done; exit 0",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
